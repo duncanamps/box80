@@ -99,6 +99,7 @@ type
       inst_ed:       array[byte] of TExecProc;
       undoc_cb:      array[byte] of boolean;
       undoc_ed:      array[byte] of boolean;
+      in_interrupt:  boolean;
       int_flag:      boolean;
       int_vec:       byte;
       t_states:      int64;
@@ -576,11 +577,11 @@ type
       procedure ExecuteRun;
       procedure ExecuteStepInto;          // Execute one step
       procedure ExecuteStepOver;          // Step over next instruction
-      procedure ExecuteStop;              // Stop processor if it's running
+      procedure ExecuteStop(_outsideint: boolean = false);              // Stop processor if it's running
       procedure Reset(_initram: boolean = True); // Initialise, defaults to COLD
       procedure ReadFromStream(_strm: TStream; _start, _length: integer);
       procedure ReadFromXml(doc: TXMLDocument);
-      procedure WaitForStop;
+      procedure WaitForStop(_outsideint: boolean = False);
       procedure WriteToXml(doc: TXMLDocument);
       procedure WriteRAM(_addr: word; _data: byte);
       property AllowUndocumented: boolean read FAllowUndocumented write FAllowUndocumented;
@@ -2963,9 +2964,9 @@ begin
   FProcessorState := _ps;
 end;
 
-procedure TProcessor.WaitForStop;
+procedure TProcessor.WaitForStop(_outsideint: boolean);
 begin
-  ExecuteStop;
+  ExecuteStop(_outsideint);
   while not Idle do
     Sleep(5);
 end;
@@ -3923,6 +3924,7 @@ end;
 procedure TProcessor.ExecEdRETI; inline;
 begin  // @@@@@ Not coded to do anything over and above what RET would do
   pregPC^ := PopWord;
+  in_interrupt := False;
   Inc(t_states,14);
 end;
 
@@ -4106,6 +4108,7 @@ begin
       addr := ramarray[vector] or (ramarray[vector+1] shl 8);
       PushWord(pregPC^);
       pregPC^ := addr;
+      in_interrupt := True;
       Inc(t_states,17); // @@@@@ Find out t states for processing interrupt
     end
   else
@@ -4164,10 +4167,21 @@ begin
     end;
 end;
 
-procedure TProcessor.ExecuteStop;
+procedure TProcessor.ExecuteStop(_outsideint: boolean);
+var counter: integer;
 begin
   if ProcessorState = psRunning then
-    ProcessorState := psPaused;
+    begin
+      counter := 0;
+      while (in_interrupt and _outsideint) do
+        begin
+          sleep(1);
+          Inc(counter);
+          if counter = 1000 then
+            break;
+        end;
+      ProcessorState := psPaused;
+    end;
 end;
 
 procedure TProcessor.Init;

@@ -372,8 +372,8 @@ begin
     begin
       tpaname := dlgOpenTPAfile.FileName;
       processor_state := FProcessor.ProcessorState;
-      FProcessor.ExecuteStop;
-      FProcessor.WaitForStop;
+      FProcessor.ExecuteStop(True);
+      FProcessor.WaitForStop(True);
       // Do the load
       stream := TFileStream.Create(tpaname,fmOpenRead);
       try
@@ -384,8 +384,15 @@ begin
         FreeAndNil(stream);
       end;
       // Start the processor up again if needed
+      Dec(FProcessor.pregSP^);
+      FProcessor.WriteRAM(FProcessor.pregSP^,FProcessor.pregPCH^);
+      Dec(FProcessor.pregSP^);
+      FProcessor.WriteRAM(FProcessor.pregSP^,FProcessor.pregPCL^);
+      FProcessor.pregPC^ := $0100;
       FProcessor.ProcessorState := processor_state;
       ShowRegisters;
+      // Set focus to terminal
+      frmTerminal.SetFocus;
     end;
 end;
 

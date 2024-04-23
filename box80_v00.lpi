@@ -17,7 +17,7 @@
     <VersionInfo>
       <UseVersionInfo Value="True"/>
       <AutoIncrementBuild Value="True"/>
-      <BuildNr Value="5"/>
+      <BuildNr Value="6"/>
       <Language Value="0809"/>
       <StringTable LegalCopyright="Copyright 2023 Duncan Munro" ProductName="Box80"/>
     </VersionInfo>
@@ -115,7 +115,7 @@
           <Version Value="11"/>
           <PathDelim Value="\"/>
           <Target>
-            <Filename Value="box80_v00"/>
+            <Filename Value="c:\temp\prolaza\box80_v00"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
